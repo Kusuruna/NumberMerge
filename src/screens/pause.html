@@ -1,0 +1,20 @@
+<div id="overlay-pause" hidden class="absolute inset-0 rounded-lg bg-dark-surface/85 backdrop-blur-sm flex items-center justify-center p-gutter-xl z-20">
+  <div class="bg-dark-surface-container-low rounded-lg p-gutter-xl shadow-lg border border-dark-outline-variant max-w-xs w-full text-center flex flex-col items-center gap-gutter-lg">
+    <div class="flex flex-col gap-gutter-xs">
+      <h2 class="font-headline text-headline-md text-dark-on-surface">Đang tạm dừng</h2>
+      <p class="font-body text-body-md text-dark-on-surface-variant">
+        Bàn cờ của bạn vẫn được giữ nguyên.
+      </p>
+    </div>
+    <div class="w-full flex flex-col gap-gutter-sm">
+      <button id="btn-resume" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-xl bg-dark-primary text-dark-on-primary shadow-sm hover:bg-dark-primary-container hover:text-dark-on-primary-container active:scale-95 transition-transform duration-100 ease-state-change">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+        <span class="font-label text-label-lg">Tiếp tục</span>
+      </button>
+      <button id="btn-pause-restart" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded-xl bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-container-highest active:scale-95 transition-transform duration-100 ease-state-change">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">refresh</span>
+        <span class="font-label text-label-lg">Chơi lại từ đầu</span>
+      </button>
+    </div>
+  </div>
+</div>

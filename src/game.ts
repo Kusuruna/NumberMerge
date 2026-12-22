@@ -1,4 +1,6 @@
 export const GRID_SIZE = 4
+export const FOUR_CHANCE = 0.1
+let nextId = 0;
 
 export type Tile = {
   id: number;
@@ -12,11 +14,16 @@ export type Grid = Row[];
 
 export type Direction = 'up' | 'down' | 'left' | 'right';
 
+export type Snapshot = {
+  grid: Grid;
+  score: number;
+};
+
 export type GameState = {
   grid: Grid;
   score: number;
   isOver: boolean;
-  hasWon: boolean;
+  previous: Snapshot | null;
 };
 
 export function slideLeft(row: Row): { row: Row; gained: number } {
@@ -73,4 +80,72 @@ export function slideGrid(grid: Grid, direction: Direction): { grid: Grid; gaine
         work = transpose(work);
     }
     return { grid: work, gained };
+}
+
+export function spawnTile(grid: Grid, random: () => number = Math.random): Grid {
+    const empty: { r: number; c: number }[] = []
+    grid.forEach((row, r) => {
+        row.forEach((cell, c) => {
+            if (cell === null) empty.push({ r, c })
+        })
+    })
+    if (empty.length === 0) return grid
+    const { r, c } = empty[Math.floor(random() * empty.length)]
+    const newTile: Tile = { id: nextId++, value: random() < FOUR_CHANCE ? 4 : 2 }
+    const newGrid = grid.map((row, rowIndex) =>
+        row.map((cell, colIndex) => (rowIndex === r && colIndex === c ? newTile : cell))
+    )
+    return newGrid
+}
+
+export function canMove(grid: Grid): boolean {
+    return grid.some((row, r) =>
+        row.some((cell, c) =>
+            cell === null ||
+            cell.value === row[c + 1]?.value ||
+            cell.value === grid[r + 1]?.[c]?.value
+        )
+    )
+}
+
+export function isSameGrid(a: Grid, b: Grid): boolean {
+    return a.every((row, r) => row.every((cell, c) => cell?.value === b[r][c]?.value))
+}
+
+export function move(state: GameState, direction: Direction, random: () => number = Math.random): GameState {
+    if(state.isOver) return state
+
+    const slid = slideGrid(state.grid, direction)
+
+    if (isSameGrid(state.grid, slid.grid)) return state
+
+    const grid = spawnTile(slid.grid, random)
+
+    return {
+        grid,
+        score: state.score + slid.gained,
+        isOver: !canMove(grid),
+        previous: { grid: state.grid, score: state.score }
+    };
+}
+
+export function undo(state: GameState): GameState {
+    if (!state.previous) return state
+    return {
+        ...state.previous,
+        isOver: false,
+        previous: null
+    }
+}
+
+export function createGame(random: () => number = Math.random): GameState {
+    const emptyGrid: Grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null))
+    const gridWithFirstTile = spawnTile(emptyGrid, random)
+    const gridWithSecondTile = spawnTile(gridWithFirstTile, random)
+    return {
+        grid: gridWithSecondTile,
+        score: 0,
+        isOver: false,
+        previous: null
+    }
 }

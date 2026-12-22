@@ -3,7 +3,7 @@ import play from './screens/play.html?raw'
 import pause from './screens/pause.html?raw'
 import gameOver from './screens/gameOver.html?raw'
 import start from './screens/start.html?raw'
-import { createGame, move , type Direction } from './game'
+import { createGame, move , createTile , type Direction, type GameState } from './game'
 
 document.querySelector('#app')!.innerHTML = play
 document.querySelector('#board-shell')!.insertAdjacentHTML('beforeend', pause + gameOver + start)
@@ -17,22 +17,22 @@ const debugColors = params.get('debug') === 'colors'
 
 let state = debugColors ? createColorDebugGame() : createGame()
 
-function createColorDebugGame() {
-  const values = [
-    [2, 4, 8, 16],
-    [32, 64, 128, 256],
-    [512, 1024, 2048, 4096],
-    [8192, 16384, 32768, 65536],
-  ]
+function createColorDebugGame(): GameState {
+    const values = [
+        [2, 4, 8, 16],
+        [32, 64, 128, 256],
+        [512, 1024, 2048, 4096],
+        [8192, 16384, 32768, 65536],
+    ]
 
-  const game = createGame()
+    const game = createGame()
 
-  return {
-    ...game,
-    grid: values.map(row =>
-      row.map(value => ({ value }))
-    ),
-  }
+    return {
+        ...game,
+        grid: values.map(row =>
+            row.map(value => createTile(value))
+        ),
+    }
 }
 
 const TILE_CLASS: Record<number, string> = {

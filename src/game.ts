@@ -91,11 +91,18 @@ export function spawnTile(grid: Grid, random: () => number = Math.random): Grid 
     })
     if (empty.length === 0) return grid
     const { r, c } = empty[Math.floor(random() * empty.length)]
-    const newTile: Tile = { id: nextId++, value: random() < FOUR_CHANCE ? 4 : 2 }
+    const newTile = createTile(random() < FOUR_CHANCE ? 4 : 2)
     const newGrid = grid.map((row, rowIndex) =>
         row.map((cell, colIndex) => (rowIndex === r && colIndex === c ? newTile : cell))
     )
     return newGrid
+}
+
+export function createTile(value: number): Tile {
+    return {
+        id: nextId++,
+        value,
+    }
 }
 
 export function canMove(grid: Grid): boolean {

@@ -1,1 +1,1 @@
-import styles from './style.css'
+import './style.css'

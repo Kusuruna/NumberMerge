@@ -2,28 +2,86 @@
 
 @theme {
   --color-tile-empty: #191F30;
+  /* 2 - Cyan */
   --color-tile-2: #2FA8E0;
+  --gradient-tile-2: linear-gradient(135deg, #38BDF8 0%, #0284C7 100%);
   --color-on-tile-2: #041521;
+
+  /* 4 - Orchid / Magenta */
   --color-tile-4: #D946EF;
+  --gradient-tile-4: linear-gradient(135deg, #E879F9 0%, #A21CAF 100%);
   --color-on-tile-4: #1A0422;
+
+  /* 8 - Amber Gold */
   --color-tile-8: #F5B82E;
+  --gradient-tile-8: linear-gradient(135deg, #FDE047 0%, #EA580C 100%);
   --color-on-tile-8: #2A1700;
+
+  /* 16 - Electric Violet */
   --color-tile-16: #7C4DFF;
+  --gradient-tile-16: linear-gradient(135deg, #A78BFA 0%, #4F46E5 100%);
   --color-on-tile-16: #FFFFFF;
+
+  /* 32 - Coral Fire */
   --color-tile-32: #F15B47;
+  --gradient-tile-32: linear-gradient(135deg, #FB7185 0%, #EA580C 100%);
   --color-on-tile-32: #1F0503;
+
+  /* 64 - Royal Purple */
   --color-tile-64: #9333EA;
+  --gradient-tile-64: linear-gradient(135deg, #C084FC 0%, #6D28D9 100%);
   --color-on-tile-64: #FFFFFF;
+
+  /* 128 - Sunset Tangerine */
   --color-tile-128: #F38225;
+  --gradient-tile-128: linear-gradient(135deg, #FDBA74 0%, #DC2626 100%);
   --color-on-tile-128: #261100;
+
+  /* 256 - Emerald Neon */
   --color-tile-256: #10B981;
+  --gradient-tile-256: linear-gradient(135deg, #34D399 0%, #0F766E 100%);
   --color-on-tile-256: #022117;
+
+  /* 512 - Crimson Rose */
   --color-tile-512: #E11D48;
+  --gradient-tile-512: linear-gradient(135deg, #FB7185 0%, #9F1239 100%);
   --color-on-tile-512: #FFFFFF;
+
+  /* 1024 - Neon Pink */
   --color-tile-1024: #EC4899;
+  --gradient-tile-1024: linear-gradient(135deg, #F472B6 0%, #9333EA 100%);
   --color-on-tile-1024: #1E0412;
+
+  /* 2048 - Solar Gold */
   --color-tile-2048: #F59E0B;
+  --gradient-tile-2048: linear-gradient(135deg, #FEF08A 0%, #D97706 100%);
   --color-on-tile-2048: #2A1700;
+
+  /* 4096 - Aqua Pulse */
+  --color-tile-4096: #06B6D4;
+  --gradient-tile-4096: linear-gradient(135deg, #67E8F9 0%, #2563EB 100%);
+  --color-on-tile-4096: #021C22;
+
+  /* 8192 - Lime Surge */
+  --color-tile-8192: #84CC16;
+  --gradient-tile-8192: linear-gradient(135deg, #BEF264 0%, #059669 100%);
+  --color-on-tile-8192: #142202;
+
+  /* 16384 - Indigo Prism */
+  --color-tile-16384: #4F46E5;
+  --gradient-tile-16384: linear-gradient(135deg, #818CF8 0%, #C026D3 100%);
+  --color-on-tile-16384: #FFFFFF;
+
+  /* 32768 - Hyper Berry */
+  --color-tile-32768: #DB2777;
+  --gradient-tile-32768: linear-gradient(135deg, #F472B6 0%, #7C3AED 100%);
+  --color-on-tile-32768: #FFFFFF;
+
+  /* 65536 - Aurora Crown (điểm nhấn cuối, không dùng đỏ-cam thuần) */
+  --color-tile-65536: #E0F2FE;
+  --gradient-tile-65536: linear-gradient(135deg, #FEF08A 0%, #F472B6 50%, #38BDF8 100%);
+  --color-on-tile-65536: #0F172A;
+  
   --color-dark-primary: #FFC174;
   --color-dark-on-primary: #472A00;
   --color-dark-primary-container: #F59E0B;
@@ -106,3 +164,24 @@
 [hidden] { display: none !important; }
 
 button { cursor: pointer; }
+
+.tile {
+    padding-bottom: 12px;
+    background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.3), transparent 60%);
+    box-shadow:
+        inset 0 3px 0 rgb(255 255 255 / 0.5),
+        inset 3px 0 0 rgb(255 255 255 / 0.15),
+        inset -3px 0 0 rgb(0 0 0 / 0.12),
+        inset 0 -12px 0 rgb(0 0 0 / 0.32),
+        0 8px 14px rgb(0 0 0 / 0.45);
+}
+
+@media (max-width: 1023px) {
+    .tile {
+        padding-bottom: 8px;
+        box-shadow:
+          inset 0 2px 0 rgb(255 255 255 / 0.5),
+          inset 0 -8px 0 rgb(0 0 0 / 0.32),
+          0 5px 8px rgb(0 0 0 / 0.45);
+    }
+}

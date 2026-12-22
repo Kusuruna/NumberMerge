@@ -25,6 +25,11 @@ const TILE_CLASS: Record<number, string> = {
   512: 'bg-tile-512 text-on-tile-512',
   1024: 'bg-tile-1024 text-on-tile-1024',
   2048: 'bg-tile-2048 text-on-tile-2048',
+  4096: 'bg-tile-4096 text-on-tile-4096',
+  8192: 'bg-tile-8192 text-on-tile-8192',
+  16384: 'bg-tile-16384 text-on-tile-16384',
+  32768: 'bg-tile-32768 text-on-tile-32768',
+  65536: 'bg-tile-65536 text-on-tile-65536',
 }
 
 function render() {
@@ -32,7 +37,7 @@ function render() {
     ...state.grid.flat().map((cell) => {
       const el = document.createElement('div')
       const color = cell ? (TILE_CLASS[cell.value] ?? TILE_CLASS[2048]) : 'bg-tile-empty'
-      el.className = `rounded-md flex items-center justify-center ${color}`
+      el.className = `rounded-md flex items-center justify-center ${color}:font-headline text-headline-md lg:text-headline-lg tabular-nums cursor-default select-none`
       el.textContent = cell ? String(cell.value) : ''
       return el
     }),

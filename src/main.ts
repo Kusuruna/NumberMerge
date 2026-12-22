@@ -11,7 +11,29 @@ document.querySelector('#board-shell')!.insertAdjacentHTML('beforeend', pause + 
 const gridEl = document.querySelector<HTMLDivElement>('#grid-container')!
 const scoreEl = document.querySelector<HTMLDivElement>('#score-value')!
 const startOverlay = document.querySelector<HTMLDivElement>('#overlay-start')!
-let state = createGame()
+
+const params = new URLSearchParams(window.location.search)
+const debugColors = params.get('debug') === 'colors'
+
+let state = debugColors ? createColorDebugGame() : createGame()
+
+function createColorDebugGame() {
+  const values = [
+    [2, 4, 8, 16],
+    [32, 64, 128, 256],
+    [512, 1024, 2048, 4096],
+    [8192, 16384, 32768, 65536],
+  ]
+
+  const game = createGame()
+
+  return {
+    ...game,
+    grid: values.map(row =>
+      row.map(value => ({ value }))
+    ),
+  }
+}
 
 const TILE_CLASS: Record<number, string> = {
   2: 'bg-tile-2 text-on-tile-2',
@@ -36,8 +58,11 @@ function render() {
   gridEl.replaceChildren(
     ...state.grid.flat().map((cell) => {
       const el = document.createElement('div')
-      const color = cell ? (TILE_CLASS[cell.value] ?? TILE_CLASS[2048]) : 'bg-tile-empty'
-      el.className = `rounded-md flex items-center justify-center ${color}:font-headline text-headline-md lg:text-headline-lg tabular-nums cursor-default select-none`
+      const color = cell ? `tile ${TILE_CLASS[cell.value] ?? TILE_CLASS[2048]}${cell.value >= 4096 ? ' tile-legendary' : ''}`: 'bg-tile-empty'
+      el.className = `rounded-md flex items-center justify-center ${color} font-headline text-headline-md lg:text-headline-lg tabular-nums cursor-default select-none`
+      if (cell) {
+        el.dataset.value = String(cell.value)
+      }
       el.textContent = cell ? String(cell.value) : ''
       return el
     }),
@@ -45,10 +70,11 @@ function render() {
   scoreEl.textContent = String(state.score)
 }
 
+//nút start
 document.querySelector('#btn-start')!.addEventListener('click', () => {
-  state = createGame()
+  state = debugColors ? createColorDebugGame() : createGame()
   startOverlay.hidden = true
-  render()  
+  render()
 })
 
 render()

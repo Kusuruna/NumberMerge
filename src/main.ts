@@ -8,6 +8,8 @@ import { createGame, move, undo, createTile, type Cell, type Direction, type Gam
 document.querySelector('#app')!.innerHTML = play
 document.querySelector('#board-shell')!.insertAdjacentHTML('beforeend', pause + gameOver + start)
 
+
+// DOM
 const gridEl = document.querySelector<HTMLDivElement>('#grid-container')!
 const scoreEl = document.querySelector<HTMLParagraphElement>('#score-value')!
 const bestScoreEl = document.querySelector<HTMLParagraphElement>('#best-value')!
@@ -26,6 +28,8 @@ const scoreDeltaEl = document.querySelector<HTMLSpanElement>('#score-delta-ancho
 const soundBtn = document.querySelector<HTMLButtonElement>('#btn-sound')!
 const soundIcon = document.querySelector<HTMLSpanElement>('#icon-sound')!
 
+
+//Constant
 const TILE_CLASS: Record<number, string> = {
   2: 'bg-tile-2 text-on-tile-2',
   4: 'bg-tile-4 text-on-tile-4',
@@ -57,34 +61,12 @@ const KEY: Record<string, Direction> = {
 }
 
 const SWIPE_MIN = 30
-let swipeStart: { x: number; y:number} | null = null
-
 const BEST_KEY = 'number-merge-best'
-let best = loadBestScore()
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-function loadBestScore(): number {
-  try {
-    return Number(localStorage.getItem(BEST_KEY) || '0')
-  } catch {
-    return 0
-  }
-}
 
-function updateBestScore() {
-  if (debugColors || state.score <= best) return
-  best = state.score
-  try {
-    localStorage.setItem(BEST_KEY, String(best))
-  } catch {
-    // Ignore localStorage errors
-  }
-}
-
-const params = new URLSearchParams(window.location.search)
-
-//debug colors
-const debugColors = params.get('debug') === 'colors'
-let state = debugColors ? createColorDebugGame() : createGame()
+//debug
+const debugColors = import.meta.env.DEV && new URLSearchParams(window.location.search).get('debug') === 'colors'
 function createColorDebugGame(): GameState {
     const values = [
         [2, 4, 8, 16],
@@ -103,9 +85,65 @@ function createColorDebugGame(): GameState {
     }
 }
 
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-let lastTiles = new Map<number, { index: number; value: number }>() //id ô  -> vi tri ô cuối cùng
+function newState(): GameState {
+  return debugColors ? createColorDebugGame() : createGame()
+}
 
+
+// trạng thái
+let state = newState()
+let best = loadBestScore()
+let muted = false
+let lastScore = 0
+let lastTiles = new Map<number, { index: number; value: number }>() //id ô  -> vi tri ô cuối cùng
+let swipeStart: { x: number; y:number} | null = null
+
+
+// Kỷ lục
+function loadBestScore(): number {
+  try {
+    return Number(localStorage.getItem(BEST_KEY) || '0')
+  } catch {
+    return 0
+  }
+}
+
+function updateBestScore() {
+  if (debugColors || state.score <= best) return
+  best = state.score
+  try {
+    localStorage.setItem(BEST_KEY, String(best))
+  } catch {
+    // Ignore localStorage errors
+  }
+}
+
+
+// Sounds
+const sounds = {
+  move: new Audio(`${import.meta.env.BASE_URL}sounds/move.mp3`),
+  merge: new Audio(`${import.meta.env.BASE_URL}sounds/merge.mp3`),
+  over: new Audio(`${import.meta.env.BASE_URL}sounds/over.mp3`),
+}
+
+const music = new Audio(`${import.meta.env.BASE_URL}sounds/theme.mp3`)
+music.loop = true
+music.volume = 0.2
+
+function syncMusic() {
+  if (!muted && !document.hidden &&startOverlay.hidden && pauseOverlay.hidden && !state.isOver) music.play().catch(() => {})
+  else music.pause()
+}
+
+function playSound(name: keyof typeof sounds){
+  if(muted) return
+  const sound = sounds[name]
+  sound.currentTime = 0 // phát lại từ đầu khi đi nhanh
+  sound.play().catch(() => {}) // bị chặn hoặc thiếu file: game vẫn chạy
+}
+
+
+// vẽ 
 function animateTile(cells: Cell[]) {
   const slots = [...gridEl.children] as HTMLElement[]
   const nextTiles = new Map<number, { index: number; value: number }>()
@@ -143,8 +181,6 @@ function animateTile(cells: Cell[]) {
   lastTiles = nextTiles
 }
 
-let lastScore = 0
-
 function showScoreDelta() {
   const delta = state.score - lastScore
   lastScore = state.score
@@ -161,29 +197,7 @@ function showScoreDelta() {
   ).onfinish = () => el.remove()
 }
 
-const sounds = {
-  move: new Audio(`${import.meta.env.BASE_URL}sounds/move.mp3`),
-  merge: new Audio(`${import.meta.env.BASE_URL}sounds/merge.mp3`),
-  over: new Audio(`${import.meta.env.BASE_URL}sounds/over.mp3`),
-}
 
-const music = new Audio(`${import.meta.env.BASE_URL}sounds/theme.mp3`)
-music.loop = true
-music.volume = 0.2
-
-let muted = false
-
-function syncMusic() {
-  if (!muted && !document.hidden &&startOverlay.hidden && pauseOverlay.hidden && !state.isOver) music.play().catch(() => {})
-  else music.pause()
-}
-
-function playSound(name: keyof typeof sounds){
-  if(muted) return
-  const sound = sounds[name]
-  sound.currentTime = 0 // phát lại từ đầu khi đi nhanh
-  sound.play().catch(() => {}) // bị chặn hoặc thiếu file: game vẫn chạy
-}
 
 function render() {
   const cells = state.grid.flat()
@@ -213,23 +227,8 @@ function render() {
   syncMusic()
 }
 
-//nút undo
-document.querySelector('#btn-undo')!.addEventListener('click', () => {
-  state = undo(state)
-  render()
-})
 
-
-render()
-
-
-function setPause(paused: boolean) {
-  if(!startOverlay.hidden || state.isOver) return
-  pauseOverlay.hidden = !paused
-  render()
-  if(paused) resumeBtn.focus()
-}
-
+//function
 function startNewGame() {
     state = debugColors ? createColorDebugGame() : createGame()
     startOverlay.hidden = true
@@ -238,20 +237,12 @@ function startNewGame() {
     ;(document.activeElement as HTMLElement)?.blur()
 }
 
-startBtn.addEventListener('click', startNewGame)
-restartBtn.addEventListener('click', startNewGame)
-pauseRestartBtn.addEventListener('click', startNewGame)
-pauseBtn.addEventListener('click', () => setPause(!!pauseOverlay.hidden))
-resumeBtn.addEventListener('click', () => setPause(false))
-gameOverRestartBtn.addEventListener('click', startNewGame)
-
-//nút âm thanh
-soundBtn.addEventListener('click', () => {
-  muted = !muted
-  soundIcon.textContent = muted ? 'volume_off' : 'volume_up'
-  soundBtn.ariaLabel = muted ? 'Bật âm thanh' : 'Tắt âm thanh'
-  syncMusic()
-})
+function setPause(paused: boolean) {
+  if(!startOverlay.hidden || state.isOver) return
+  pauseOverlay.hidden = !paused
+  render()
+  if(paused) resumeBtn.focus()
+}
 
 function step(direction: Direction){
   const next = move(state, direction)
@@ -261,6 +252,29 @@ function step(direction: Direction){
   render()
 }
 
+function undoMove() {
+  state = undo(state)
+  render()
+}
+
+
+// nút bấm
+startBtn.addEventListener('click', startNewGame)
+restartBtn.addEventListener('click', startNewGame)
+pauseRestartBtn.addEventListener('click', startNewGame)
+pauseBtn.addEventListener('click', () => setPause(!!pauseOverlay.hidden))
+resumeBtn.addEventListener('click', () => setPause(false))
+gameOverRestartBtn.addEventListener('click', startNewGame)
+undoBtn.addEventListener('click', undoMove)
+soundBtn.addEventListener('click', () => {
+  muted = !muted
+  soundIcon.textContent = muted ? 'volume_off' : 'volume_up'
+  soundBtn.ariaLabel = muted ? 'Bật âm thanh' : 'Tắt âm thanh'
+  syncMusic()
+})
+
+
+// keyboard
 window.addEventListener('keydown', (e) => {
   if(!startOverlay.hidden) return
   if(e.code === 'Escape' || e.code === 'KeyP') {
@@ -269,8 +283,7 @@ window.addEventListener('keydown', (e) => {
   }
   if(!pauseOverlay.hidden) return
   if(e.code === 'KeyZ') {
-    state = undo(state)
-    render()
+    undoMove()
     return
   }
   const direction = KEY[e.code]
@@ -278,6 +291,7 @@ window.addEventListener('keydown', (e) => {
   e.preventDefault()
   step(direction)
 })
+
 
 //thao tác vuốt mobile
 gridEl.addEventListener('pointerdown', (e) => {
@@ -300,11 +314,11 @@ gridEl.addEventListener('pointercancel', () => {
   swipeStart = null
 })
 
+
 //chuyển tab tự pause game
 document.addEventListener('visibilitychange', () => {
-  if(document.visibilityState === 'hidden') {
-    setPause(true)
- }
+  if(document.hidden) setPause(true)
  syncMusic()
 })
 
+render()

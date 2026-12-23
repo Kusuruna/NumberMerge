@@ -24,6 +24,7 @@ export type GameState = {
   score: number;
   isOver: boolean;
   previous: Snapshot | null;
+  undoUsed?: boolean;
 };
 
 export function slideLeft(row: Row): { row: Row; gained: number } {
@@ -132,7 +133,8 @@ export function move(state: GameState, direction: Direction, random: () => numbe
         grid,
         score: state.score + slid.gained,
         isOver: !canMove(grid),
-        previous: { grid: state.grid, score: state.score }
+        undoUsed: state.undoUsed,
+        previous: state.undoUsed ? null : { grid: state.grid, score: state.score }
     };
 }
 
@@ -141,7 +143,8 @@ export function undo(state: GameState): GameState {
     return {
         ...state.previous,
         isOver: false,
-        previous: null
+        previous: null,
+        undoUsed: true
     }
 }
 
@@ -153,6 +156,7 @@ export function createGame(random: () => number = Math.random): GameState {
         grid: gridWithSecondTile,
         score: 0,
         isOver: false,
-        previous: null
+        previous: null,
+        undoUsed: false
     }
 }

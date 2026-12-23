@@ -3,37 +3,25 @@ import play from './screens/play.html?raw'
 import pause from './screens/pause.html?raw'
 import gameOver from './screens/gameOver.html?raw'
 import start from './screens/start.html?raw'
-import { createGame, move , createTile , type Direction, type GameState } from './game'
+import { createGame, move , createTile , type Direction, type GameState, undo } from './game'
 
 document.querySelector('#app')!.innerHTML = play
 document.querySelector('#board-shell')!.insertAdjacentHTML('beforeend', pause + gameOver + start)
 
 const gridEl = document.querySelector<HTMLDivElement>('#grid-container')!
-const scoreEl = document.querySelector<HTMLDivElement>('#score-value')!
+const scoreEl = document.querySelector<HTMLParagraphElement>('#score-value')!
+const bestScoreEl = document.querySelector<HTMLParagraphElement>('#best-value')!
 const startOverlay = document.querySelector<HTMLDivElement>('#overlay-start')!
-
-const params = new URLSearchParams(window.location.search)
-const debugColors = params.get('debug') === 'colors'
-
-let state = debugColors ? createColorDebugGame() : createGame()
-
-function createColorDebugGame(): GameState {
-    const values = [
-        [2, 4, 8, 16],
-        [32, 64, 128, 256],
-        [512, 1024, 2048, 4096],
-        [8192, 16384, 32768, 65536],
-    ]
-
-    const game = createGame()
-
-    return {
-        ...game,
-        grid: values.map(row =>
-            row.map(value => createTile(value))
-        ),
-    }
-}
+const pauseOverlay = document.querySelector<HTMLDivElement>('#overlay-pause')!
+const gameOverOverlay = document.querySelector<HTMLDivElement>('#overlay-gameover')!
+const pauseBtn = document.querySelector<HTMLButtonElement>('#btn-pause')!
+const undoBtn = document.querySelector<HTMLButtonElement>('#btn-undo')!
+const resumeBtn = document.querySelector<HTMLButtonElement>('#btn-resume')!
+const pauseRestartBtn = document.querySelector<HTMLButtonElement>('#btn-pause-restart')!
+const restartBtn = document.querySelector<HTMLButtonElement>('#btn-restart')!
+const startBtn = document.querySelector<HTMLButtonElement>('#btn-start')!
+const finalScoreEl = document.querySelector<HTMLDivElement>('#final-score')!
+const gameOverRestartBtn = document.querySelector<HTMLButtonElement>('#btn-gameover-restart')!
 
 const TILE_CLASS: Record<number, string> = {
   2: 'bg-tile-2 text-on-tile-2',
@@ -54,6 +42,63 @@ const TILE_CLASS: Record<number, string> = {
   65536: 'bg-tile-65536 text-on-tile-65536',
 }
 
+const KEY: Record<string, Direction> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  KeyW: 'up',
+  KeyS: 'down',
+  KeyA: 'left',
+  KeyD: 'right',
+}
+
+const BEST_KEY = 'number-merge-best'
+let best = loadBestScore()
+
+function loadBestScore(): number {
+  try {
+    return Number(localStorage.getItem(BEST_KEY) || '0')
+  } catch {
+    return 0
+  }
+}
+
+function updateBestScore() {
+  if (debugColors || state.score <= best) return
+  best = state.score
+  try {
+    localStorage.setItem(BEST_KEY, String(best))
+  } catch {
+    // Ignore localStorage errors
+  }
+}
+
+const params = new URLSearchParams(window.location.search)
+
+//debug colors
+const debugColors = params.get('debug') === 'colors'
+let state = debugColors ? createColorDebugGame() : createGame()
+function createColorDebugGame(): GameState {
+    const values = [
+        [2, 4, 8, 16],
+        [32, 64, 128, 256],
+        [512, 1024, 2048, 4096],
+        [8192, 16384, 32768, 65536],
+    ]
+
+    const game = createGame()
+
+    return {
+        ...game,
+        grid: values.map(row =>
+            row.map(value => value ? createTile(value) : null)
+        ),
+    }
+}
+
+
+
 function render() {
   gridEl.replaceChildren(
     ...state.grid.flat().map((cell) => {
@@ -67,33 +112,68 @@ function render() {
       return el
     }),
   )
-  scoreEl.textContent = String(state.score)
+  undoBtn.disabled = state.previous === null || !pauseOverlay.hidden
+  scoreEl.textContent = String(state.score) 
+  updateBestScore()
+  bestScoreEl.textContent = String(best)
+  finalScoreEl.textContent = String(state.score)
+  gameOverOverlay.hidden = !state.isOver
 }
 
-//nút start
-document.querySelector('#btn-start')!.addEventListener('click', () => {
-  state = debugColors ? createColorDebugGame() : createGame()
-  startOverlay.hidden = true
+//nút undo
+document.querySelector('#btn-undo')!.addEventListener('click', () => {
+  state = undo(state)
   render()
 })
 
+
 render()
 
-const KEY: Record<string, Direction> = {
-  ArrowUp: 'up',
-  ArrowDown: 'down',
-  ArrowLeft: 'left',
-  ArrowRight: 'right',
-  KeyW: 'up',
-  KeyS: 'down',
-  KeyA: 'left',
-  KeyD: 'right',
+function setPause(paused: boolean) {
+  if(!startOverlay.hidden || state.isOver) return
+  pauseOverlay.hidden = !paused
+  render()
+  if(paused) resumeBtn.focus()
 }
 
+function startNewGame() {
+    state = debugColors ? createColorDebugGame() : createGame()
+    startOverlay.hidden = true
+    pauseOverlay.hidden = true
+    render()
+    ;(document.activeElement as HTMLElement)?.blur()
+}
+
+startBtn.addEventListener('click', startNewGame)
+restartBtn.addEventListener('click', startNewGame)
+pauseRestartBtn.addEventListener('click', startNewGame)
+pauseBtn.addEventListener('click', () => setPause(!!pauseOverlay.hidden))
+resumeBtn.addEventListener('click', () => setPause(false))
+gameOverRestartBtn.addEventListener('click', startNewGame)
+
 window.addEventListener('keydown', (e) => {
+  if(!startOverlay.hidden) return
+  if(e.code === 'Escape' || e.code === 'KeyP') {
+    if(!e.repeat) setPause(!!pauseOverlay.hidden)
+    return
+  }
+  if(!pauseOverlay.hidden) return
+  if(e.code === 'KeyZ') {
+    state = undo(state)
+    render()
+    return
+  }
   const direction = KEY[e.code]
-  if (!direction || !startOverlay.hidden) return
+  if (!direction) return 
   e.preventDefault()
   state = move(state, direction)
   render()
 })
+
+//chuyển tab tự pause game
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'hidden') {
+    setPause(true)
+ }
+})
+

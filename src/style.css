@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+@custom-variant wide {
+  @media (min-width: 1024px), (orientation: landscape) and (max-height: 600px) {
+    @slot;
+  }
+}
+
 @theme {
   --color-tile-empty: #24293B;
   /* 2 - Silver Gray */
@@ -317,3 +323,15 @@ button { cursor: pointer; }
 .tile[data-value="65536"] {
     --tile-gradient: var(--gradient-tile-65536);
 }
+
+/* chặn cuộn khi ở mobile */
+html { overscroll-behavior: none; }
+#grid-container { touch-action: none; }
+
+#board-shell {
+  container-type: inline-size;
+  max-width: min(520px, 100svh - 260px); /* 260px: phần điều khiển phía trên */
+  @variant wide { max-width: min(520px, 100svh - 48px); }
+}
+.tile { font-size: 7cqi; } /* cỡ chữ theo bề rộng bàn cờ */
+.tile-legendary { font-size: 5.5cqi; }

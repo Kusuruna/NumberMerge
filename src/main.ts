@@ -3,7 +3,7 @@ import play from './screens/play.html?raw'
 import pause from './screens/pause.html?raw'
 import gameOver from './screens/gameOver.html?raw'
 import start from './screens/start.html?raw'
-import { createGame, move , createTile , type Direction, type GameState, undo } from './game'
+import { createGame, move, undo, createTile, type Cell, type Direction, type GameState } from './game'
 
 document.querySelector('#app')!.innerHTML = play
 document.querySelector('#board-shell')!.insertAdjacentHTML('beforeend', pause + gameOver + start)
@@ -22,6 +22,9 @@ const restartBtn = document.querySelector<HTMLButtonElement>('#btn-restart')!
 const startBtn = document.querySelector<HTMLButtonElement>('#btn-start')!
 const finalScoreEl = document.querySelector<HTMLDivElement>('#final-score')!
 const gameOverRestartBtn = document.querySelector<HTMLButtonElement>('#btn-gameover-restart')!
+const scoreDeltaEl = document.querySelector<HTMLSpanElement>('#score-delta-anchor')!
+const soundBtn = document.querySelector<HTMLButtonElement>('#btn-sound')!
+const soundIcon = document.querySelector<HTMLSpanElement>('#icon-sound')!
 
 const TILE_CLASS: Record<number, string> = {
   2: 'bg-tile-2 text-on-tile-2',
@@ -52,6 +55,9 @@ const KEY: Record<string, Direction> = {
   KeyA: 'left',
   KeyD: 'right',
 }
+
+const SWIPE_MIN = 30
+let swipeStart: { x: number; y:number} | null = null
 
 const BEST_KEY = 'number-merge-best'
 let best = loadBestScore()
@@ -97,27 +103,114 @@ function createColorDebugGame(): GameState {
     }
 }
 
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+let lastTiles = new Map<number, { index: number; value: number }>() //id ô  -> vi tri ô cuối cùng
 
+function animateTile(cells: Cell[]) {
+  const slots = [...gridEl.children] as HTMLElement[]
+  const nextTiles = new Map<number, { index: number; value: number }>()
+
+  cells.forEach((cell, i) => {
+    if (!cell) return
+    nextTiles.set(cell.id, { index: i, value: cell.value })
+    if (reduceMotion.matches) return
+
+    const el = slots[i].firstElementChild!
+    const old = lastTiles.get(cell.id)
+
+    // Ô mới: phóng to
+    if (!old) {
+      el.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 150, easing: 'ease-out' })
+      return
+    }
+
+    // Đổi vị trí: trượt
+    if (old.index !== i) {
+      const dx = slots[old.index].offsetLeft - slots[i].offsetLeft
+      const dy = slots[old.index].offsetTop - slots[i].offsetTop
+      el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 100, easing: 'ease-out' })
+    }
+
+    // Giá trị tăng: vừa gộp, nảy sau khi trượt xong
+    if (cell.value > old.value) {
+      el.animate(
+        [{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }],
+        { delay: 100, duration: 150, easing: 'ease-out' },
+      )
+    }
+  })
+
+  lastTiles = nextTiles
+}
+
+let lastScore = 0
+
+function showScoreDelta() {
+  const delta = state.score - lastScore
+  lastScore = state.score
+  if (delta <= 0 || reduceMotion.matches) return
+
+  const el = document.createElement('span')
+  el.className = 'absolute right-0 bottom-0 font-mono text-title-lg text-dark-primary whitespace-nowrap pointer-events-none'
+  el.ariaHidden = 'true'
+  el.textContent = `+${delta}`
+  scoreDeltaEl.replaceChildren(el)
+  el.animate(
+    [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-24px)', opacity: 0 }],
+    { duration: 600, easing: 'ease-out' },
+  ).onfinish = () => el.remove()
+}
+
+const sounds = {
+  move: new Audio(`${import.meta.env.BASE_URL}sounds/move.mp3`),
+  merge: new Audio(`${import.meta.env.BASE_URL}sounds/merge.mp3`),
+  over: new Audio(`${import.meta.env.BASE_URL}sounds/over.mp3`),
+}
+
+const music = new Audio(`${import.meta.env.BASE_URL}sounds/theme.mp3`)
+music.loop = true
+music.volume = 0.2
+
+let muted = false
+
+function syncMusic() {
+  if (!muted && !document.hidden &&startOverlay.hidden && pauseOverlay.hidden && !state.isOver) music.play().catch(() => {})
+  else music.pause()
+}
+
+function playSound(name: keyof typeof sounds){
+  if(muted) return
+  const sound = sounds[name]
+  sound.currentTime = 0 // phát lại từ đầu khi đi nhanh
+  sound.play().catch(() => {}) // bị chặn hoặc thiếu file: game vẫn chạy
+}
 
 function render() {
+  const cells = state.grid.flat()
   gridEl.replaceChildren(
-    ...state.grid.flat().map((cell) => {
-      const el = document.createElement('div')
-      const color = cell ? `tile ${TILE_CLASS[cell.value] ?? TILE_CLASS[2048]}${cell.value >= 4096 ? ' tile-legendary' : ''}`: 'bg-tile-empty'
-      el.className = `rounded-md flex items-center justify-center ${color} font-headline text-headline-md lg:text-headline-lg tabular-nums cursor-default select-none`
+    ...cells.map((cell) => {
+      const slot = document.createElement('div')
+      slot.className = 'grid rounded-md bg-tile-empty'
       if (cell) {
+        const el = document.createElement('div')
+        el.className = `rounded-md flex items-center justify-center tile ${TILE_CLASS[cell.value] ?? TILE_CLASS[2048]}${cell.value >= 4096 ? ' tile-legendary' : ''} font-headline text-headline-md lg:text-headline-lg tabular-nums cursor-default select-none`
         el.dataset.value = String(cell.value)
+        el.textContent = String(cell.value)
+        slot.append(el)
       }
-      el.textContent = cell ? String(cell.value) : ''
-      return el
+      return slot
     }),
   )
+  
   undoBtn.disabled = state.previous === null || !pauseOverlay.hidden
   scoreEl.textContent = String(state.score) 
+  showScoreDelta()
   updateBestScore()
   bestScoreEl.textContent = String(best)
   finalScoreEl.textContent = String(state.score)
   gameOverOverlay.hidden = !state.isOver
+  animateTile(cells)
+  syncMusic()
 }
 
 //nút undo
@@ -128,6 +221,7 @@ document.querySelector('#btn-undo')!.addEventListener('click', () => {
 
 
 render()
+
 
 function setPause(paused: boolean) {
   if(!startOverlay.hidden || state.isOver) return
@@ -151,6 +245,22 @@ pauseBtn.addEventListener('click', () => setPause(!!pauseOverlay.hidden))
 resumeBtn.addEventListener('click', () => setPause(false))
 gameOverRestartBtn.addEventListener('click', startNewGame)
 
+//nút âm thanh
+soundBtn.addEventListener('click', () => {
+  muted = !muted
+  soundIcon.textContent = muted ? 'volume_off' : 'volume_up'
+  soundBtn.ariaLabel = muted ? 'Bật âm thanh' : 'Tắt âm thanh'
+  syncMusic()
+})
+
+function step(direction: Direction){
+  const next = move(state, direction)
+  if (next === state) return
+  playSound(next.isOver ? 'over' : next.score > state.score ? 'merge' : 'move')
+  state = next
+  render()
+}
+
 window.addEventListener('keydown', (e) => {
   if(!startOverlay.hidden) return
   if(e.code === 'Escape' || e.code === 'KeyP') {
@@ -166,8 +276,28 @@ window.addEventListener('keydown', (e) => {
   const direction = KEY[e.code]
   if (!direction) return 
   e.preventDefault()
-  state = move(state, direction)
-  render()
+  step(direction)
+})
+
+//thao tác vuốt mobile
+gridEl.addEventListener('pointerdown', (e) => {
+  if (!e.isPrimary) return // bỏ qua ngón thứ hai
+  swipeStart = { x: e.clientX, y: e.clientY }
+  gridEl.setPointerCapture(e.pointerId)
+})
+
+gridEl.addEventListener('pointerup', (e) => {
+  if (!e.isPrimary || !swipeStart) return
+  const dx = e.clientX - swipeStart.x
+  const dy = e.clientY - swipeStart.y
+  swipeStart = null
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_MIN) return
+  if (Math.abs(dx) > Math.abs(dy)) step(dx > 0 ? 'right' : 'left')
+  else step(dy > 0 ? 'down' : 'up')
+})
+
+gridEl.addEventListener('pointercancel', () => {
+  swipeStart = null
 })
 
 //chuyển tab tự pause game
@@ -175,5 +305,6 @@ document.addEventListener('visibilitychange', () => {
   if(document.visibilityState === 'hidden') {
     setPause(true)
  }
+ syncMusic()
 })
 

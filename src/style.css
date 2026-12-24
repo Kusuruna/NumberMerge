@@ -334,7 +334,5 @@ html { overscroll-behavior: none; }
   @variant wide { max-width: min(520px, 100svh - 48px); }
 }
 
-#grid-container { gap: calc(10cqi / var(--grid)); }
-#grid-container > *, .tile { border-radius: calc(13cqi / var(--grid)); }
-.tile { font-size: calc(28cqi / var(--grid)); }
-.tile-legendary { font-size: calc(22cqi / var(--grid)); }
+.tile { font-size: 7cqi; } /* cỡ chữ theo bề rộng bàn cờ */
+.tile-legendary { font-size: 5.5cqi; }

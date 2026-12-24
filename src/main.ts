@@ -3,7 +3,7 @@ import play from './screens/play.html?raw'
 import pause from './screens/pause.html?raw'
 import gameOver from './screens/gameOver.html?raw'
 import start from './screens/start.html?raw'
-import { createGame, move, undo, createTile, type Cell, type Direction, type GameState } from './game'
+import { createGame, move, undo, createTile, type Cell, type Direction, type GameState, GRID_SIZE } from './game'
 
 document.querySelector('#app')!.innerHTML = play
 document.querySelector('#board-shell')!.insertAdjacentHTML('beforeend', pause + gameOver + start)
@@ -11,6 +11,7 @@ document.querySelector('#board-shell')!.insertAdjacentHTML('beforeend', pause + 
 
 // DOM
 const gridEl = document.querySelector<HTMLDivElement>('#grid-container')!
+gridEl.style.gridTemplate = `repeat(${GRID_SIZE}, minmax(0, 1fr)) / repeat(${GRID_SIZE}, minmax(0, 1fr))`
 const scoreEl = document.querySelector<HTMLParagraphElement>('#score-value')!
 const bestScoreEl = document.querySelector<HTMLParagraphElement>('#best-value')!
 const startOverlay = document.querySelector<HTMLDivElement>('#overlay-start')!

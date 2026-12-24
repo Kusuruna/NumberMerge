@@ -3,7 +3,8 @@ import play from './screens/play.html?raw'
 import pause from './screens/pause.html?raw'
 import gameOver from './screens/gameOver.html?raw'
 import start from './screens/start.html?raw'
-import { createGame, move, undo, createTile, type Cell, type Direction, type GameState, GRID_SIZE } from './game'
+import { createGame, move, undo, createTile, type Cell, type Direction, type GameState } from './game'
+import { GRID_SIZE, music, SWIPE_MIN, BEST_KEY, sounds } from './config'
 
 document.querySelector('#app')!.innerHTML = play
 document.querySelector('#board-shell')!.insertAdjacentHTML('beforeend', pause + gameOver + start)
@@ -62,8 +63,6 @@ const KEY: Record<string, Direction> = {
   KeyD: 'right',
 }
 
-const SWIPE_MIN = 30
-const BEST_KEY = 'number-merge-best'
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 
@@ -123,16 +122,6 @@ function updateBestScore() {
 
 
 // Sounds
-const sounds = {
-  move: new Audio(`${import.meta.env.BASE_URL}sounds/move.mp3`),
-  merge: new Audio(`${import.meta.env.BASE_URL}sounds/merge.mp3`),
-  over: new Audio(`${import.meta.env.BASE_URL}sounds/over.mp3`),
-}
-
-const music = new Audio(`${import.meta.env.BASE_URL}sounds/theme.mp3`)
-music.loop = true
-music.volume = 0.2
-
 function syncMusic() {
   if (!muted && isPlaying()) music.play().catch(() => {})
   else music.pause()

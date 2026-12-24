@@ -1,5 +1,5 @@
-export const GRID_SIZE = 4
-export const FOUR_CHANCE = 0.1
+import { FOUR_CHANCE, GRID_SIZE } from './config'
+
 let nextId = 0;
 
 export type Tile = {

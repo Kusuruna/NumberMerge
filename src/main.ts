@@ -27,7 +27,8 @@ const gameOverRestartBtn = document.querySelector<HTMLButtonElement>('#btn-gameo
 const scoreDeltaEl = document.querySelector<HTMLSpanElement>('#score-delta-anchor')!
 const soundBtn = document.querySelector<HTMLButtonElement>('#btn-sound')!
 const soundIcon = document.querySelector<HTMLSpanElement>('#icon-sound')!
-
+const timeEl = document.querySelector<HTMLParagraphElement>('#time-value')!
+const finalTimeEl = document.querySelector<HTMLElement>('#final-time')!
 
 //Constant
 const TILE_CLASS: Record<number, string> = {
@@ -97,6 +98,7 @@ let muted = false
 let lastScore = 0
 let lastTiles = new Map<number, { index: number; value: number }>() //id ô  -> vi tri ô cuối cùng
 let swipeStart: { x: number; y:number} | null = null
+let seconds = 0
 
 
 // Kỷ lục
@@ -131,7 +133,7 @@ music.loop = true
 music.volume = 0.2
 
 function syncMusic() {
-  if (!muted && !document.hidden &&startOverlay.hidden && pauseOverlay.hidden && !state.isOver) music.play().catch(() => {})
+  if (!muted && isPlaying()) music.play().catch(() => {})
   else music.pause()
 }
 
@@ -140,6 +142,12 @@ function playSound(name: keyof typeof sounds){
   const sound = sounds[name]
   sound.currentTime = 0 // phát lại từ đầu khi đi nhanh
   sound.play().catch(() => {}) // bị chặn hoặc thiếu file: game vẫn chạy
+}
+
+//time
+
+function isPlaying(): boolean{
+  return !document.hidden && startOverlay.hidden && pauseOverlay.hidden && !state.isOver
 }
 
 
@@ -197,7 +205,13 @@ function showScoreDelta() {
   ).onfinish = () => el.remove()
 }
 
-
+function renderTime(){
+  const mitutes = String(Math.floor(seconds / 60)).padStart(2, '0')
+  const second = String(seconds % 60).padStart(2, '0')
+  const text = `${mitutes}:${second}`
+  timeEl.textContent = text
+  finalTimeEl.textContent = text
+}
 
 function render() {
   const cells = state.grid.flat()
@@ -228,11 +242,14 @@ function render() {
 }
 
 
+
 //function
 function startNewGame() {
     state = debugColors ? createColorDebugGame() : createGame()
     startOverlay.hidden = true
     pauseOverlay.hidden = true
+    seconds = 0
+    renderTime()
     render()
     ;(document.activeElement as HTMLElement)?.blur()
 }
@@ -257,6 +274,11 @@ function undoMove() {
   render()
 }
 
+(setInterval(() => {
+  if(!isPlaying()) return
+  seconds ++
+  renderTime()
+}, 1000))
 
 // nút bấm
 startBtn.addEventListener('click', startNewGame)
@@ -322,3 +344,4 @@ document.addEventListener('visibilitychange', () => {
 })
 
 render()
+renderTime()

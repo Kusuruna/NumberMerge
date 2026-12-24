@@ -26,21 +26,29 @@
         </header>
 
         <!-- Thẻ Điểm & Kỷ lục -->
-        <div class="grid grid-cols-2 gap-gutter-md items-stretch">
+        <div class="grid grid-cols-3 gap-gutter-md items-stretch">
           <article class="relative bg-dark-surface-container-low text-dark-on-surface rounded-md p-gutter-md lg:p-gutter-lg shadow-sm border border-dark-outline-variant flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-xs min-h-6">
               <span class="font-label text-label-sm uppercase text-dark-on-surface-variant">Điểm</span>
               <span id="score-delta-anchor" class="relative h-4"></span>
             </div>
-            <p id="score-value" class="font-mono text-mono-lg text-dark-on-surface tabular-nums mt-gutter-xs">0</p>
+            <p id="score-value" class="font-mono text-title-lg lg:text-mono-lg text-dark-on-surface tabular-nums mt-gutter-xs">0</p>
           </article>
 
           <article class="bg-dark-surface-container-low text-dark-on-surface rounded-md p-gutter-md lg:p-gutter-lg shadow-sm border border-dark-outline-variant flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-xs min-h-6">
               <span class="font-label text-label-sm uppercase text-dark-on-surface-variant">Kỷ lục</span>
               <span class="material-symbols-outlined text-title-md text-dark-primary" aria-hidden="true">emoji_events</span>
             </div>
-            <p id="best-value" class="font-mono text-mono-lg text-dark-primary tabular-nums mt-gutter-xs">0</p>
+            <p id="best-value" class="font-mono text-title-lg lg:text-mono-lg text-dark-primary tabular-nums mt-gutter-xs">0</p>
+          </article>
+
+          <article class="bg-dark-surface-container-low text-dark-on-surface rounded-md p-gutter-md lg:p-gutter-lg shadow-sm border border-dark-outline-variant flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-gutter-xs min-h-6">
+              <span class="font-label text-label-sm uppercase whitespace-nowrap text-dark-on-surface-variant">Thời gian</span>
+              <span class="hidden lg:inline material-symbols-outlined text-title-md text-dark-tertiary" aria-hidden="true">timer</span>
+            </div>
+            <p id="time-value" class="font-mono text-title-lg lg:text-mono-lg text-dark-on-surface tabular-nums mt-gutter-xs">00:00</p>
           </article>
         </div>
 
